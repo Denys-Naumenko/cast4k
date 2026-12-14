@@ -5,7 +5,7 @@
 **Play movies from your Mac on an Android TV / Google TV in full 4K HDR, with one click and a phone remote.**
 No screen mirroring, no re-encoding, no apps to install on the TV.
 
-[![CI](https://github.com/Denys-Naumenko/Cloud-tv-/actions/workflows/ci.yml/badge.svg)](https://github.com/Denys-Naumenko/Cloud-tv-/actions/workflows/ci.yml)
+[![CI](https://github.com/Denys-Naumenko/cast4k/actions/workflows/ci.yml/badge.svg)](https://github.com/Denys-Naumenko/cast4k/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white)
@@ -47,7 +47,7 @@ You downloaded a 4K movie to your MacBook and want to watch it on the big TV. Sc
 You need a Mac, an Android TV / Google TV with Chromecast built-in on the same Wi-Fi, [Homebrew](https://brew.sh) and Python 3.11+ (`brew install python`).
 
 ```bash
-git clone https://github.com/Denys-Naumenko/Cloud-tv-.git Cast4K
+git clone https://github.com/Denys-Naumenko/cast4k.git Cast4K
 open Cast4K/Cast4K.command
 ```
 

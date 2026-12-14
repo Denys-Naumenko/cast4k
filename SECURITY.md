@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please don't open a public issue for security problems. Report them privately through GitHub: **Security → Report a vulnerability** on this repository ([private vulnerability reporting](https://github.com/Denys-Naumenko/Cloud-tv-/security/advisories/new)).
+Please don't open a public issue for security problems. Report them privately through GitHub: **Security → Report a vulnerability** on this repository ([private vulnerability reporting](https://github.com/Denys-Naumenko/cast4k/security/advisories/new)).
 
 Include what you found, how to reproduce it and what an attacker could do with it. You'll get a reply within a week.
 
