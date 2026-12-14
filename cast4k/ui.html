@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cast4K">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e0f13">
 <title>Cast4K</title>
 <style>
 :root{--bg:#0e0f13;--card:#181a21;--line:#2a2d37;--text:#eceef3;--muted:#8b90a0;--acc:#5b8cff;--ok:#3ecf8e;--err:#ff6b6b}
@@ -27,17 +31,82 @@ button:disabled{opacity:.45;cursor:default}
 select,input[type=text]{background:#11131a;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;min-width:0;flex:1}
 .badges span{display:inline-block;background:#262a35;border-radius:6px;padding:2px 8px;margin:0 6px 6px 0;font-size:13px}
 .muted{color:var(--muted)}
-.player{position:fixed;left:0;right:0;bottom:0;background:#12141acc;backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:12px 16px}
-.player .in{max-width:860px;margin:0 auto}
 input[type=range]{width:100%;accent-color:var(--acc)}
 .err{color:var(--err)} .ok{color:var(--ok)}
 label{color:var(--muted);font-size:13px}
+.pad3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:8px 0 14px}
+.pad3 button,.dpad button{padding:16px 6px;font-size:17px;border-radius:14px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button.big{font-size:26px;font-weight:600;padding:10px 6px}
+button:active{background:var(--acc);border-color:var(--acc)}
+#pairbox{background:#11131a;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+details summary{cursor:pointer;color:var(--muted);padding:6px 0}
+.dpad{display:grid;gap:10px;margin-top:10px;grid-template-columns:1fr 1fr 1fr;grid-template-areas:"pw u st" "l c r" "b d h"}
+.steps{display:flex;gap:6px;margin-bottom:16px}
+.steps span{flex:1;text-align:center;font-size:12px;padding:6px 2px;border-radius:8px;background:var(--card);border:1px solid var(--line);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps span.done{color:var(--ok);border-color:#24553f}
+.steps span.now{color:var(--text);border-color:var(--acc)}
+@media (max-width:600px){button{padding:11px 14px}.item{padding:13px 12px}main{padding-bottom:40px}}
 </style>
 </head>
 <body>
 <main>
   <h1>📺 Cast4K</h1>
   <div class="sub">Фільм із Mac → телевізор, без втрати якості.</div>
+
+  <div class="steps" id="steps"><span data-s="1">1 · Запуск</span><span data-s="2">2 · ТВ</span><span data-s="3">3 · Фільм</span><span data-s="4">4 · На екрані</span></div>
+
+  <section id="remote" hidden>
+    <h2>Пульт <span id="rdev" style="text-transform:none;letter-spacing:0"></span></h2>
+    <div id="now" hidden>
+      <div class="name" id="ptitle" style="font-weight:600"></div>
+      <div class="muted" id="ptime" style="font-size:13px;margin:2px 0 6px">0:00 / 0:00</div>
+      <div class="muted" id="pstream" style="font-size:12px;margin-bottom:6px"></div>
+      <input type="range" id="seek" min="0" max="1000" value="0">
+      <div class="pad3">
+        <button data-j="-30">⏪ 30с</button>
+        <button id="pp" class="big">⏸</button>
+        <button data-j="30">30с ⏩</button>
+      </div>
+    </div>
+    <button id="back2tv" style="width:100%;margin-bottom:14px">↻ Повернути кіно на екран ТВ</button>
+    <label id="vlabel">Гучність колонок</label>
+    <div class="pad3">
+      <button data-k="VOLUME_DOWN" data-rep class="big">−</button>
+      <button data-k="VOLUME_MUTE">🔇</button>
+      <button data-k="VOLUME_UP" data-rep class="big">+</button>
+    </div>
+    <div id="pairbox" hidden>
+      <div id="pairtxt">Щоб крутити гучність колонок і керувати ТВ, один раз підключи пульт: на екрані ТВ з'явиться код.</div>
+      <div class="row" style="margin-top:8px">
+        <button id="pairGo">Підключити пульт</button>
+        <input type="text" id="pairCode" placeholder="Код з екрана ТВ" maxlength="6" autocapitalize="characters" autocomplete="off" hidden>
+        <button id="pairOk" hidden>OK</button>
+      </div>
+    </div>
+    <details id="tvkeys">
+      <summary>Кнопки ТВ</summary>
+      <div class="dpad">
+        <button data-k="POWER" style="grid-area:pw">⏻</button>
+        <button data-k="DPAD_UP" data-rep style="grid-area:u">▲</button>
+        <button data-k="DPAD_LEFT" data-rep style="grid-area:l">◀</button>
+        <button data-k="DPAD_CENTER" style="grid-area:c">OK</button>
+        <button data-k="DPAD_RIGHT" data-rep style="grid-area:r">▶</button>
+        <button data-k="DPAD_DOWN" data-rep style="grid-area:d">▼</button>
+        <button data-k="BACK" style="grid-area:b">↩ Назад</button>
+        <button data-k="HOME" style="grid-area:h">⌂ Дім</button>
+        <button id="stop" style="grid-area:st">⏹ Стоп</button>
+      </div>
+    </details>
+  </section>
+
+  <section id="pair" hidden>
+    <h2>Пульт на телефоні</h2>
+    <div class="row" style="flex-wrap:nowrap;align-items:flex-start">
+      <img src="" id="qr" alt="QR" width="132" height="132" style="border-radius:10px;background:#fff">
+      <div style="min-width:0">Відскануй камерою телефона (та сама Wi-Fi) — і керуй усім з дивана: вибір ТВ, фільму, пауза, перемотка.
+        <div class="muted" id="pairUrl" style="word-break:break-all;margin-top:6px;font-size:13px"></div></div>
+    </div>
+  </section>
 
   <section>
     <h2>Телевізор <button id="scan">Шукати</button></h2>
@@ -66,44 +135,43 @@ label{color:var(--muted);font-size:13px}
   <div id="msg" style="margin-top:10px"></div>
 </main>
 
-<div class="player" id="player" hidden>
-  <div class="in">
-    <div class="row" style="justify-content:space-between">
-      <div class="name" id="ptitle" style="flex:1"></div>
-      <div class="muted" id="ptime">0:00 / 0:00</div>
-    </div>
-    <input type="range" id="seek" min="0" max="1000" value="0">
-    <div class="row">
-      <button data-j="-30">⏪ 30с</button>
-      <button id="pp">⏸</button>
-      <button data-j="30">30с ⏩</button>
-      <button id="stop">⏹</button>
-      <span style="flex:1"></span>
-      <label>🔊</label><input type="range" id="vol" min="0" max="100" style="width:120px">
-    </div>
-  </div>
-</div>
-
 <script>
 const $ = s => document.querySelector(s);
 let device = localStorage.getItem('dev'), file = null, status = {}, dragging = false;
 
+// Ключ пульта приходить у посиланні з QR (?k=…); пам'ятаємо його.
+const qk = new URLSearchParams(location.search).get('k');
+if (qk) localStorage.setItem('k', qk);  // ключ лишаємо в адресі, щоб закладка/іконка на телефоні працювала
+const key = localStorage.getItem('k') || '';
+const isMac = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+
 async function api(path, body) {
-  const r = await fetch(path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {});
+  const headers = {'X-Cast4K-Key': key};
+  if (body) headers['Content-Type'] = 'application/json';
+  const r = await fetch(path, body ? {method:'POST', headers, body:JSON.stringify(body)} : {headers});
   const j = await r.json();
-  if (!r.ok) throw new Error(j.error || r.statusText);
+  if (!r.ok) { const e = new Error(j.error || r.statusText); e.needPairing = !!j.need_pairing; throw e; }
   return j;
 }
 const fmt = s => { s = Math.max(0, Math.floor(s||0)); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
   return (h? h+':'+String(m).padStart(2,'0') : m) + ':' + String(x).padStart(2,'0'); };
 const msg = (t, cls='') => { $('#msg').className = cls; $('#msg').textContent = t; };
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const upd = () => $('#go').disabled = !(device && file);
+const steps = () => {
+  const playing = status.connected && status.state && !['UNKNOWN','IDLE'].includes(status.state);
+  const done = [true, !!device, !!file, !!playing];
+  const now = done.indexOf(false);
+  document.querySelectorAll('#steps span').forEach((el, i) => {
+    el.classList.toggle('done', done[i]); el.classList.toggle('now', i === now);
+  });
+};
+const upd = () => { $('#go').disabled = !(device && file); steps(); };
 
 async function scan() {
   $('#devices').innerHTML = '<span class="muted">Шукаю телевізори в мережі…</span>';
   try {
-    const {devices} = await api('/api/devices');
+    const {devices, hint} = await api('/api/devices');
+    if (hint) { $('#devices').innerHTML = `<span class="err">${esc(hint)}</span>`; return; }
     if (!devices.length) {
       $('#devices').innerHTML = '<span class="err">Нічого не знайдено. ТВ увімкнений і в тій самій Wi-Fi? Натисни «Шукати» ще раз.</span>';
       return;
@@ -132,7 +200,8 @@ async function select(id, el) {
   document.querySelectorAll('#files .item').forEach(x => x.classList.toggle('sel', x === el));
   $('#opts').hidden = false; $('#badges').innerHTML = '<span>аналізую…</span>';
   const i = await api('/api/info?id=' + id);
-  $('#badges').innerHTML = [i.resolution, (i.video||'').toUpperCase(), i.hdr, fmt(i.duration),
+  $('#badges').innerHTML = [i.resolution, (i.video||'').toUpperCase(), i.hdr, i.fps ? i.fps + ' fps' : '',
+    i.bitrate ? i.bitrate + ' Мбіт/с' : '', fmt(i.duration),
     i.direct ? 'пряма передача' : 'ремукс на льоту (без втрати якості відео)'].filter(Boolean).map(b => `<span>${esc(b)}</span>`).join('');
   $('#audio').innerHTML = i.audio.map(a => `<option value="${a.index}">${esc(a.label)}</option>`).join('') || '<option value="">—</option>';
   $('#subs').innerHTML = '<option value="">Без субтитрів</option>' + i.subs.map(s => `<option value="${s.index}">${esc(s.label)}</option>`).join('');
@@ -160,31 +229,92 @@ $('#addPath').onclick = async () => {
 const ctl = (action, value) => api('/api/control', {action, value}).catch(e => msg(e.message, 'err'));
 $('#pp').onclick = () => ctl(status.state === 'PLAYING' ? 'pause' : 'play');
 $('#stop').onclick = () => ctl('stop');
+// Після «Дім» чи іншої програми на ТВ приймач лишається у фоні — перезапускаємо потік з того ж місця.
+$('#back2tv').onclick = async () => { msg('Повертаю кіно на екран…'); await ctl('jump', 0); msg('Готово', 'ok'); };
+
+// --- кнопки пульта ТВ (гучність іде через ТВ на колонки) ---
+let forcePair = false, pairMode = 'remote';
+const PAIR = {
+  remote: {text: "Щоб керувати ТВ з телефона, один раз підключи пульт: на екрані ТВ з'явиться код.", ask: 'Введи 6 символів з екрана ТВ:', len: 6},
+  speakers: {text: 'Гучність колонок іде окремим каналом Philips — потрібен ще один код з екрана ТВ (один раз).', ask: 'Введи 4 цифри з екрана ТВ:', len: 4},
+};
+function setPairMode(m) {
+  if (pairMode === m) return;
+  pairMode = m; $('#pairtxt').textContent = PAIR[m].text; $('#pairCode').maxLength = PAIR[m].len;
+  $('#pairCode').hidden = $('#pairOk').hidden = true; $('#pairGo').textContent = 'Підключити'; $('#pairCode').value = '';
+}
+const showPair = on => { forcePair = on; $('#pairbox').hidden = !on; };
+async function tvKey(k) {
+  if (!device) return;
+  try { await api('/api/remote/key', {device, key: k}); if (navigator.vibrate) navigator.vibrate(8); }
+  catch (e) { if (e.needPairing) showPair(true); else msg(e.message, 'err'); throw e; }
+}
+document.querySelectorAll('[data-k]').forEach(b => {
+  let t = null, stop = () => { clearTimeout(t); t = null; };
+  b.onpointerdown = ev => {
+    ev.preventDefault();
+    const fire = first => tvKey(b.dataset.k).then(() => {
+      if ('rep' in b.dataset && t !== null) t = setTimeout(fire, first ? 400 : 140);
+    }).catch(stop);
+    t = 0; fire(true);
+  };
+  b.onpointerup = b.onpointerleave = b.onpointercancel = stop;
+  b.oncontextmenu = ev => ev.preventDefault();
+});
+$('#pairGo').onclick = async () => {
+  $('#pairGo').disabled = true; $('#pairtxt').textContent = 'Дивись на ТВ…';
+  try {
+    await api(`/api/${pairMode}/pair`, {device});
+    $('#pairtxt').textContent = PAIR[pairMode].ask;
+    $('#pairCode').hidden = $('#pairOk').hidden = false; $('#pairGo').textContent = 'Новий код'; $('#pairCode').focus();
+  } catch (e) { $('#pairtxt').textContent = e.message; }
+  $('#pairGo').disabled = false;
+};
+$('#pairOk').onclick = async () => {
+  try {
+    await api(`/api/${pairMode}/code`, {device, code: $('#pairCode').value});
+    showPair(false); $('#pairCode').value = ''; $('#pairCode').hidden = $('#pairOk').hidden = true;
+    $('#pairGo').textContent = 'Підключити'; msg('Підключено ✓', 'ok');
+  } catch (e) { $('#pairtxt').textContent = e.message; }
+};
 document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => ctl('jump', +b.dataset.j));
 $('#seek').oninput = () => { dragging = true; $('#ptime').textContent = fmt($('#seek').value/1000*status.duration) + ' / ' + fmt(status.duration); };
 $('#seek').onchange = () => { ctl('seek', $('#seek').value/1000*status.duration); setTimeout(() => dragging = false, 1500); };
-$('#vol').onchange = () => ctl('volume', +$('#vol').value);
 
 async function poll() {
   try {
-    status = await api('/api/status');
+    status = await api('/api/status' + (device ? '?dev=' + encodeURIComponent(device) : ''));
     const on = status.connected && status.state && status.state !== 'UNKNOWN' && status.state !== 'IDLE';
-    $('#player').hidden = !on;
+    $('#remote').hidden = !device;
+    $('#now').hidden = !on;
     if (on) {
-      $('#ptitle').textContent = `${status.title} — ${status.device}`;
+      $('#ptitle').textContent = status.title; $('#rdev').textContent = status.device;
+      const x = status.stream;
+      if (x) $('#pstream').textContent = [x.video, x.fps ? x.fps + ' fps' : '', x.audio, x.mode,
+        `зараз ${x.mbps} Мбіт/с`, `пік ${x.peak}`, x.file_mbps ? `файл ~${x.file_mbps}` : ''].filter(Boolean).join(' · ');
       $('#pp').textContent = status.state === 'PLAYING' ? '⏸' : '▶︎';
       if (!dragging) {
         $('#ptime').textContent = fmt(status.position) + ' / ' + fmt(status.duration);
         $('#seek').value = status.duration ? status.position / status.duration * 1000 : 0;
       }
-      if (document.activeElement !== $('#vol')) $('#vol').value = status.volume;
+    }
+    const r = status.remote, sp = status.speakers;
+    if (r) {
+      const need = !r.paired ? (r.checking ? null : 'remote') : (sp && !sp.paired ? 'speakers' : null);
+      if (need) { setPairMode(need); $('#pairbox').hidden = false; } else if (r.paired) showPair(false);
+      const v = sp && sp.paired ? sp : null;
+      $('#vlabel').textContent = 'Гучність колонок' + (v && v.max != null ? ` · ${v.muted ? 'без звуку' : v.level + ' / ' + v.max}` : '');
     }
   } catch {}
+  steps();
   setTimeout(poll, 1000);
 }
 
 $('#scan').onclick = scan; $('#reload').onclick = loadFiles;
-scan(); loadFiles(); poll();
+if (isMac) api('/api/pair').then(({url}) => {
+  $('#qr').src = '/qr.svg'; $('#pairUrl').textContent = url; $('#pair').hidden = false;
+}).catch(() => {});
+scan(); loadFiles().catch(e => { $('#files').innerHTML = `<span class="err">${esc(e.message)}</span>`; }); poll();
 </script>
 </body>
 </html>

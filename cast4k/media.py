@@ -11,7 +11,10 @@ VIDEO_EXTS = {".mkv", ".mp4", ".m4v", ".mov", ".avi", ".ts", ".m2ts", ".webm"}
 
 # Що Chromecast / Google TV вміє грати "як є"
 CAST_VIDEO_CODECS = {"h264", "hevc", "vp9", "av1"}
-CAST_AUDIO_COPY = {"aac", "mp3", "ac3", "eac3", "opus", "flac"}
+# Копіюємо лише те, що приймач Chromecast гарантовано грає у fragmented MP4.
+# AC3/EAC3 копією не йдуть: ffmpeg не може записати заголовок потоку до розбору EAC3-пакетів,
+# і ТВ отримував порожній потік.
+CAST_AUDIO_COPY = {"aac", "mp3"}
 DIRECT_CONTAINERS = {".mp4", ".m4v", ".webm"}
 DIRECT_AUDIO = {"aac", "mp3", "opus"}
 TEXT_SUBS = {"subrip", "ass", "ssa", "webvtt", "mov_text", "text"}
@@ -47,6 +50,8 @@ class MediaInfo:
     width: int = 0
     height: int = 0
     hdr: str = ""
+    fps: float = 0.0
+    bitrate: float = 0.0  # середній бітрейт файлу, Мбіт/с
     audio: list[Track] = field(default_factory=list)
     subs: list[Track] = field(default_factory=list)
 
@@ -87,6 +92,8 @@ class MediaInfo:
             "video": self.video_codec,
             "resolution": self.resolution,
             "hdr": self.hdr,
+            "fps": self.fps,
+            "bitrate": self.bitrate,
             "audio": [{"index": a.index, "label": a.label()} for a in self.audio],
             "subs": [{"index": s.index, "label": s.label()} for s in self.subs if s.codec in TEXT_SUBS],
         }
@@ -102,6 +109,7 @@ def probe(path: Path) -> MediaInfo:
     )
     data = json.loads(out.stdout or "{}")
     info.duration = float(data.get("format", {}).get("duration") or 0)
+    info.bitrate = round(float(data.get("format", {}).get("bit_rate") or 0) / 1e6, 1)
     for s in data.get("streams", []):
         tags = s.get("tags", {}) or {}
         disp = s.get("disposition", {}) or {}
@@ -110,8 +118,15 @@ def probe(path: Path) -> MediaInfo:
             info.video_codec = s.get("codec_name", "")
             info.width = int(s.get("width") or 0)
             info.height = int(s.get("height") or 0)
+            try:
+                n, d = (s.get("avg_frame_rate") or s.get("r_frame_rate") or "0/1").split("/")
+                info.fps = round(float(n) / float(d), 3) if float(d) else 0.0
+            except ValueError:
+                pass
+            if any(sd.get("side_data_type", "").startswith("DOVI") for sd in s.get("side_data_list", []) or []):
+                info.hdr = "Dolby Vision"
             trc = s.get("color_transfer", "")
-            info.hdr = {"smpte2084": "HDR10", "arib-std-b67": "HLG"}.get(trc, "")
+            info.hdr = info.hdr or {"smpte2084": "HDR10", "arib-std-b67": "HLG"}.get(trc, "")
         elif kind == "audio":
             info.audio.append(Track(s["index"], s.get("codec_name", ""), tags.get("language", ""),
                                     tags.get("title", ""), int(s.get("channels") or 0), bool(disp.get("default"))))
@@ -128,7 +143,9 @@ def stream_cmd(info: MediaInfo, start: float, audio_idx: int | None) -> list[str
     """
     cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin"]
     if start > 0:
-        cmd += ["-ss", f"{start:.3f}"]
+        # -noaccurate_seek: відео-копія стартує з ключового кадру до точки перемотки, і звук має
+        # початися там само. Інакше перші 1–2 с потоку без звуку — і ТВ зависає на буферизації.
+        cmd += ["-noaccurate_seek", "-ss", f"{start:.3f}"]
     cmd += ["-i", str(info.path), "-map", "0:v:0"]
     a = info.pick_audio(audio_idx)
     if a:
